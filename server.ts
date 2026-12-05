@@ -95,7 +95,7 @@ async function enviarProxima() {
   }
 
   try {
-    const res = await fetch("http://localhost:3000/prescricoes", {
+    const res = await fetch("https://farmahosp-bh74.onrender.com/prescricoes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...item, data_emissao: new Date().toISOString() })
