@@ -160,5 +160,5 @@ app.get("/prescricoes", (_req, res) => res.json(prescricoes));
 
 app.listen(3000, () => {
   enviarProxima();
-  timer = setInterval(enviarProxima, 60_000);
+  timer = setInterval(enviarProxima, 180_000);
 });
