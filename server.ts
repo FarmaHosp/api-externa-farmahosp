@@ -7,7 +7,7 @@ const prescricoes = [
     id_externo: 22,
     leito_id: 12,
     paciente: "Carlos Eduardo Silva",
-    setor: "CLINICA MEDICA",
+    setor: "CLINICA_MEDICA",
     medicamentos: [
       { id: 1, 
         nome: "Dipirona 500mg",
@@ -40,7 +40,7 @@ const prescricoes = [
     id_externo: 27,
     leito_id: 4,
     paciente: "Ana Beatriz Oliveira",
-    setor: "UTI ADULTO",
+    setor: "UTI_ADULTO",
     medicamentos: [
       { id: 4, 
         nome: "Paracetamol 750mg", 
@@ -54,7 +54,7 @@ const prescricoes = [
     id_externo: 28,
     leito_id: 8,
     paciente: "Roberto Mendes Lima",
-    setor: "UTI ADULTO",
+    setor: "UTI_ADULTO",
     medicamentos: [
       { id: 6, 
         nome: "Ceftriaxona 1g", 
@@ -68,7 +68,7 @@ const prescricoes = [
     id_externo: 29,
     leito_id: 19,
     paciente: "Fernanda Rocha Santos",
-    setor: "CLINICA MEDICA",
+    setor: "CLINICA_MEDICA",
     medicamentos: [
       { id: 7, 
         nome: "Losartana 50mg", 
@@ -82,7 +82,7 @@ const prescricoes = [
     id_externo: 30,
     leito_id: 3,
     paciente: "Lucas Pereira Martins",
-    setor: "UTI ADULTO",
+    setor: "UTI_ADULTO",
     medicamentos: [
       { id: 9, 
         nome: "Azitromicina 500mg", 
@@ -99,7 +99,7 @@ const prescricoes = [
     id_externo: 31,
     leito_id: 10,
     paciente: "Patrícia Gomes Ferreira",
-    setor: "CLINICA MEDICA",
+    setor: "CLINICA_MEDICA",
     medicamentos: [
       { id: 11, 
         nome: "Enoxaparina 40mg", 
@@ -160,5 +160,5 @@ app.get("/prescricoes", (_req, res) => res.json(prescricoes));
 
 app.listen(3000, () => {
   enviarProxima();
-  timer = setInterval(enviarProxima, 150_000);
+  timer = setInterval(enviarProxima, 60_000);
 });
