@@ -10,7 +10,6 @@ const prescricoes = [
     setor: "CLINICA_MEDICA",
     medicamentos: [
       { id: 1, 
-        nome: "Dipirona 500mg",
         quantidade: 2 }
     ]
   },
@@ -20,8 +19,7 @@ const prescricoes = [
     paciente: "Mariana Souza Costa",
     setor: "ENFERMARIA",
     medicamentos: [
-      { id: 2, 
-        nome: "Amoxicilina 500mg", 
+      { id: 2,  
         quantidade: 2 }
     ]
   },
@@ -31,8 +29,7 @@ const prescricoes = [
     paciente: "João Pedro Almeida",
     setor: "ENFERMARIA",
     medicamentos: [
-      { id: 3, 
-        nome: "Omeprazol 20mg", 
+      { id: 3,  
         quantidade: 1 }
     ]
   },
@@ -42,11 +39,9 @@ const prescricoes = [
     paciente: "Ana Beatriz Oliveira",
     setor: "UTI_ADULTO",
     medicamentos: [
-      { id: 4, 
-        nome: "Paracetamol 750mg", 
+      { id: 4,  
         quantidade: 3 },
-      { id: 5, 
-        nome: "Ibuprofeno 600mg", 
+      { id: 5,  
         quantidade: 2 }
     ]
   },
@@ -56,11 +51,9 @@ const prescricoes = [
     paciente: "Roberto Mendes Lima",
     setor: "UTI_ADULTO",
     medicamentos: [
-      { id: 6, 
-        nome: "Ceftriaxona 1g", 
+      { id: 6,  
         quantidade: 1 },
-      { id: 1, 
-        nome: "Dipirona 500mg", 
+      { id: 1,  
         quantidade: 2 }
     ]
   },
@@ -70,11 +63,9 @@ const prescricoes = [
     paciente: "Fernanda Rocha Santos",
     setor: "CLINICA_MEDICA",
     medicamentos: [
-      { id: 7, 
-        nome: "Losartana 50mg", 
+      { id: 7,  
         quantidade: 1 },
-      { id: 8, 
-        nome: "Hidroclorotiazida 25mg", 
+      { id: 8,  
         quantidade: 1 }
     ]
   },
@@ -84,14 +75,11 @@ const prescricoes = [
     paciente: "Lucas Pereira Martins",
     setor: "UTI_ADULTO",
     medicamentos: [
-      { id: 9, 
-        nome: "Azitromicina 500mg", 
+      { id: 9,  
         quantidade: 1 },
-      { id: 10, 
-        nome: "Prednisona 20mg", 
+      { id: 10,  
         quantidade: 2 },
-      { id: 3, 
-        nome: "Omeprazol 20mg", 
+      { id: 3,  
         quantidade: 1 }
     ]
   },
@@ -101,11 +89,9 @@ const prescricoes = [
     paciente: "Patrícia Gomes Ferreira",
     setor: "CLINICA_MEDICA",
     medicamentos: [
-      { id: 11, 
-        nome: "Enoxaparina 40mg", 
+      { id: 11,  
         quantidade: 1 },
-      { id: 12, 
-        nome: "Ondansetrona 8mg", 
+      { id: 12,  
         quantidade: 2 }
     ]
   },
@@ -115,8 +101,7 @@ const prescricoes = [
     paciente: "Rafael Nogueira Dias",
     setor: "ENFERMARIA",
     medicamentos: [
-      { id: 1, 
-        nome: "Dipirona 500mg", 
+      { id: 1,  
         quantidade: 0 }
     ]
   }
