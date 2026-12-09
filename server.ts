@@ -1,12 +1,13 @@
 import express from "express";
 
 const LEITO_MIN = 1;
-const LEITO_MAX = 30;
+const LEITO_MAX = 10;
 
-// Leitos ocupados pelas prescrições do seed.sql: 1001..1008
-const LEITOS_DO_SEED = new Set([1, 2, 4, 7, 8, 9, 22, 25]);
+// Leitos ocupados pelas prescrições do seed.sql: 1001..1006
+const LEITOS_DO_SEED = new Set([1, 2, 3, 4, 5, 7]);
 
-// Catálogo de referência (mesmos nomes do seed.sql, ids = ordem de inserção)
+// Catálogo de referência (mesmos nomes do seed.sql, ids = ordem de inserção).
+// O id 77 é a Albumina (LOT-2026Z01, estoque zerado), usada no caso parcial.
 const MEDICAMENTOS: Record<number, string> = {
   1: "Dipirona Sódica 500mg/mL Ampola 2mL",
   2: "Paracetamol 750mg Comprimido",
@@ -20,6 +21,7 @@ const MEDICAMENTOS: Record<number, string> = {
   10: "Tramadol Cloridrato 50mg/mL Ampola",
   11: "Morfina Sulfato 10mg/mL Ampola 1mL",
   12: "Fentanila 0,05mg/mL Ampola 10mL",
+  77: "Albumina Humana 20% Frasco 50mL",
 };
 
 type Setor = "UTI_ADULTO" | "ENFERMARIA" | "CLINICA_MEDICA";
@@ -57,11 +59,11 @@ function chaveNome(nome: string): string {
   return nome.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-// Leitos: 3, 5, 6, 10, 11, 12, 15, 16, 19 (livres no seed)
+// Leitos do simulador: 6, 8, 9, 10 (livres no seed)
 const prescricoesBase: Prescricao[] = [
   {
     id_externo: 22,
-    leito_id: 12,
+    leito_id: 6,
     paciente: "Carlos Eduardo Silva",
     setor: "CLINICA_MEDICA",
     medicamentos: [
@@ -69,26 +71,8 @@ const prescricoesBase: Prescricao[] = [
     ]
   },
   {
-    id_externo: 25,
-    leito_id: 15,
-    paciente: "Mariana Souza Costa",
-    setor: "ENFERMARIA",
-    medicamentos: [
-      { id: 2, quantidade: 2 }
-    ]
-  },
-  {
-    id_externo: 26,
-    leito_id: 16,
-    paciente: "João Pedro Almeida",
-    setor: "ENFERMARIA",
-    medicamentos: [
-      { id: 3, quantidade: 1 }
-    ]
-  },
-  {
     id_externo: 27,
-    leito_id: 5, // antes 4 (leito do seed 1002)
+    leito_id: 8,
     paciente: "Ana Beatriz Oliveira",
     setor: "UTI_ADULTO",
     medicamentos: [
@@ -97,54 +81,25 @@ const prescricoesBase: Prescricao[] = [
     ]
   },
   {
-    id_externo: 28,
-    leito_id: 6, // antes 8 (leito do seed 1007)
-    paciente: "Roberto Mendes Lima",
-    setor: "UTI_ADULTO",
-    medicamentos: [
-      { id: 6, quantidade: 1 },
-      { id: 1, quantidade: 2 }
-    ]
-  },
-  {
-    id_externo: 29,
-    leito_id: 19,
-    paciente: "Fernanda Rocha Santos",
-    setor: "CLINICA_MEDICA",
-    medicamentos: [
-      { id: 7, quantidade: 1 },
-      { id: 8, quantidade: 1 }
-    ]
-  },
-  {
-    id_externo: 30,
-    leito_id: 3,
-    paciente: "Lucas Pereira Martins",
-    setor: "UTI_ADULTO",
-    medicamentos: [
-      { id: 9, quantidade: 1 },
-      { id: 10, quantidade: 2 },
-      { id: 3, quantidade: 1 }
-    ]
-  },
-  {
-    id_externo: 31,
-    leito_id: 10,
-    paciente: "Patrícia Gomes Ferreira",
-    setor: "CLINICA_MEDICA",
-    medicamentos: [
-      { id: 11, quantidade: 1 },
-      { id: 12, quantidade: 2 }
-    ]
-  },
-  {
     id_externo: 32,
-    leito_id: 11, // antes 7 (leito do seed 1006)
+    leito_id: 9,
     paciente: "Rafael Nogueira Dias",
     setor: "ENFERMARIA",
     medicamentos: [
       // quantidade 0 mantida de propósito (caso de teste de rejeição pela API)
       { id: 1, quantidade: 0 }
+    ]
+  },
+  {
+    // Caso de dispensação PARCIAL: Dipirona tem estoque, Albumina está zerada.
+    // A API dispensa a Dipirona e deixa a Albumina pendente.
+    id_externo: 33,
+    leito_id: 10,
+    paciente: "Helena Cristina Barbosa",
+    setor: "CLINICA_MEDICA",
+    medicamentos: [
+      { id: 1, quantidade: 2 },
+      { id: 77, quantidade: 1 }
     ]
   }
 ];
@@ -201,6 +156,7 @@ validarPrescricoes(prescricoes);
 const app = express();
 
 const enviadas = new Set<string>();
+const leitosEnviados = new Set<number>(); // leitos já ocupados por uma prescrição enviada
 let indice = 0;
 let timer: NodeJS.Timeout;
 
@@ -220,6 +176,12 @@ async function enviarProxima() {
     return;
   }
 
+  // Nunca sobrescreve um leito: se já enviou uma prescrição para ele, não envia outra
+  if (leitosEnviados.has(item.leito_id)) {
+    console.warn(`Aviso: leito ${item.leito_id} já ocupado. Prescrição ${item.id_externo} não enviada.`);
+    return;
+  }
+
   try {
     const res = await fetch("https://farmahosp-bh74.onrender.com/prescricoes", {
       method: "POST",
@@ -229,6 +191,7 @@ async function enviarProxima() {
 
     if (res.ok) {
       enviadas.add(chave);
+      leitosEnviados.add(item.leito_id);
       console.log(`Prescrição ${item.id_externo} enviada para o leito ${item.leito_id} (${res.status})`);
     } else {
       console.warn(`Prescrição ${item.id_externo} (leito ${item.leito_id}) rejeitada pela API (${res.status}).`);
