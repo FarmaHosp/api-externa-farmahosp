@@ -1,21 +1,12 @@
 import express from "express";
 
-// ---------------------------------------------------------------------------
-// Regras de padronização
-//  * leito_id entre 1 e 10, um único paciente por leito (nunca sobrescrever)
-//  * id_externo, leito e paciente nunca se repetem
-//  * leitos do seed.sql (prescrições 1001-1006) não podem ser reutilizados
-//  * o mesmo medicamento (mesmo id) tem sempre o mesmo nome, em qualquer leito
-// Distribuição: seed -> leitos 1, 2, 3, 4, 5, 7 | simulador -> leitos 6, 8, 9, 10
-// ---------------------------------------------------------------------------
 const LEITO_MIN = 1;
 const LEITO_MAX = 10;
 
-// Leitos ocupados pelas prescrições do seed.sql: 1001..1006
-const LEITOS_DO_SEED = new Set([1, 2, 3, 4, 5, 7]);
+// Leitos ocupados pelas prescrições do seed.sql: 1001 (leito 1) e 1002 (leito 2)
+const LEITOS_DO_SEED = new Set([1, 2]);
 
 // Catálogo de referência (mesmos nomes do seed.sql, ids = ordem de inserção).
-// O id 77 é a Albumina (LOT-2026Z01, estoque zerado), usada no caso parcial.
 const MEDICAMENTOS: Record<number, string> = {
   1: "Dipirona Sódica 500mg/mL Ampola 2mL",
   2: "Paracetamol 750mg Comprimido",
@@ -29,7 +20,6 @@ const MEDICAMENTOS: Record<number, string> = {
   10: "Tramadol Cloridrato 50mg/mL Ampola",
   11: "Morfina Sulfato 10mg/mL Ampola 1mL",
   12: "Fentanila 0,05mg/mL Ampola 10mL",
-  77: "Albumina Humana 20% Frasco 50mL",
 };
 
 type Setor = "UTI_ADULTO" | "ENFERMARIA" | "CLINICA_MEDICA";
@@ -69,11 +59,11 @@ function chaveNome(nome: string): string {
   return nome.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-// Leitos do simulador: 6, 8, 9, 10 (livres no seed)
+// Leitos do simulador: 3 a 10 (os leitos 1 e 2 são do seed)
 const prescricoesBase: Prescricao[] = [
   {
     id_externo: 22,
-    leito_id: 6,
+    leito_id: 3,
     paciente: "Carlos Eduardo Silva",
     setor: "CLINICA_MEDICA",
     medicamentos: [
@@ -81,8 +71,26 @@ const prescricoesBase: Prescricao[] = [
     ]
   },
   {
+    id_externo: 25,
+    leito_id: 4,
+    paciente: "Mariana Souza Costa",
+    setor: "ENFERMARIA",
+    medicamentos: [
+      { id: 2, quantidade: 2 }
+    ]
+  },
+  {
+    id_externo: 26,
+    leito_id: 5,
+    paciente: "João Pedro Almeida",
+    setor: "ENFERMARIA",
+    medicamentos: [
+      { id: 3, quantidade: 1 }
+    ]
+  },
+  {
     id_externo: 27,
-    leito_id: 8,
+    leito_id: 6,
     paciente: "Ana Beatriz Oliveira",
     setor: "UTI_ADULTO",
     medicamentos: [
@@ -91,25 +99,45 @@ const prescricoesBase: Prescricao[] = [
     ]
   },
   {
-    id_externo: 32,
-    leito_id: 9,
-    paciente: "Rafael Nogueira Dias",
-    setor: "ENFERMARIA",
+    id_externo: 28,
+    leito_id: 7,
+    paciente: "Roberto Mendes Lima",
+    setor: "UTI_ADULTO",
     medicamentos: [
-      // quantidade 0 mantida de propósito (caso de teste de rejeição pela API)
-      { id: 1, quantidade: 0 }
+      { id: 6, quantidade: 1 },
+      { id: 1, quantidade: 2 }
     ]
   },
   {
-    // Caso de dispensação PARCIAL: Dipirona tem estoque, Albumina está zerada.
-    // A API dispensa a Dipirona e deixa a Albumina pendente.
-    id_externo: 33,
-    leito_id: 10,
-    paciente: "Helena Cristina Barbosa",
+    id_externo: 29,
+    leito_id: 8,
+    paciente: "Fernanda Rocha Santos",
     setor: "CLINICA_MEDICA",
     medicamentos: [
-      { id: 1, quantidade: 2 },
-      { id: 77, quantidade: 1 }
+      { id: 7, quantidade: 1 },
+      { id: 8, quantidade: 1 }
+    ]
+  },
+  {
+    id_externo: 30,
+    leito_id: 9,
+    paciente: "Lucas Pereira Martins",
+    setor: "UTI_ADULTO",
+    medicamentos: [
+      { id: 9, quantidade: 1 },
+      { id: 10, quantidade: 2 },
+      { id: 3, quantidade: 1 }
+    ]
+  },
+  {
+    id_externo: 32,
+    leito_id: 10,
+    paciente: "Rafael Nogueira Dias",
+    setor: "ENFERMARIA",
+    medicamentos: [
+      // quantidade 0 mantida de propósito (caso de teste de rejeição pela API;
+      // como é recusada, o leito 10 continua livre)
+      { id: 1, quantidade: 0 }
     ]
   }
 ];
