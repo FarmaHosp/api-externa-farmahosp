@@ -1,5 +1,13 @@
 import express from "express";
 
+// ---------------------------------------------------------------------------
+// Regras de padronização
+//  * leito_id entre 1 e 10, um único paciente por leito (nunca sobrescrever)
+//  * id_externo, leito e paciente nunca se repetem
+//  * leitos do seed.sql (prescrições 1001-1006) não podem ser reutilizados
+//  * o mesmo medicamento (mesmo id) tem sempre o mesmo nome, em qualquer leito
+// Distribuição: seed -> leitos 1, 2, 3, 4, 5, 7 | simulador -> leitos 6, 8, 9, 10
+// ---------------------------------------------------------------------------
 const LEITO_MIN = 1;
 const LEITO_MAX = 10;
 
@@ -26,8 +34,10 @@ const MEDICAMENTOS: Record<number, string> = {
 
 type Setor = "UTI_ADULTO" | "ENFERMARIA" | "CLINICA_MEDICA";
 
+// Contrato do POST /prescricoes da API: cada item leva só o id do medicamento e a quantidade.
+// O nome do medicamento é buscado no banco pela própria API.
 interface ItemPrescricao {
-  id: number;
+  id: number; // id do medicamento
   quantidade: number;
 }
 
@@ -157,6 +167,8 @@ const app = express();
 
 const enviadas = new Set<string>();
 const leitosEnviados = new Set<number>(); // leitos já ocupados por uma prescrição enviada
+const MAX_TENTATIVAS = 3;
+const tentativas = new Map<number, number>(); // id_externo -> tentativas já feitas
 let indice = 0;
 let timer: NodeJS.Timeout;
 
@@ -182,22 +194,44 @@ async function enviarProxima() {
     return;
   }
 
+  const payload = { ...item, data_emissao: new Date().toISOString() };
+
+  // Erro transitório (API dormindo no Render, 5xx, rede): tenta a mesma prescrição de novo
+  const tentarDeNovo = (motivo: string) => {
+    const feitas = (tentativas.get(item.id_externo) ?? 0) + 1;
+    tentativas.set(item.id_externo, feitas);
+    if (feitas < MAX_TENTATIVAS) {
+      indice--; // repete a mesma prescrição no próximo ciclo
+      console.warn(`Prescrição ${item.id_externo}: ${motivo}. Nova tentativa (${feitas}/${MAX_TENTATIVAS}) no próximo ciclo.`);
+    } else {
+      console.error(`Prescrição ${item.id_externo}: ${motivo}. Desistindo após ${feitas} tentativas.`);
+    }
+  };
+
   try {
     const res = await fetch("https://farmahosp-bh74.onrender.com/prescricoes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...item, data_emissao: new Date().toISOString() })
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(60_000) // folga para a API acordar
     });
 
     if (res.ok) {
       enviadas.add(chave);
       leitosEnviados.add(item.leito_id);
       console.log(`Prescrição ${item.id_externo} enviada para o leito ${item.leito_id} (${res.status})`);
-    } else {
-      console.warn(`Prescrição ${item.id_externo} (leito ${item.leito_id}) rejeitada pela API (${res.status}).`);
+      return;
     }
+
+    // Mostra o motivo que a API devolveu, que é o que explica a recusa
+    const corpo = await res.text().catch(() => "");
+    console.warn(
+      `Prescrição ${item.id_externo} (leito ${item.leito_id}) rejeitada pela API (${res.status}): ${corpo || "(sem corpo)"}\n` +
+      `Payload enviado: ${JSON.stringify(payload)}`
+    );
+    if (res.status >= 500) tentarDeNovo(`erro do servidor ${res.status}`);
   } catch (erro) {
-    console.error(`Falha ao enviar a prescrição ${item.id_externo}:`, erro);
+    tentarDeNovo(`falha de rede/timeout (${erro instanceof Error ? erro.message : String(erro)})`);
   }
 }
 
