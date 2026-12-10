@@ -1,5 +1,5 @@
 import express from "express";
-
+// ---------------------------------------------------------------------------
 const LEITO_MIN = 1;
 const LEITO_MAX = 10;
 
@@ -20,6 +20,10 @@ const MEDICAMENTOS: Record<number, string> = {
   10: "Tramadol Cloridrato 50mg/mL Ampola",
   11: "Morfina Sulfato 10mg/mL Ampola 1mL",
   12: "Fentanila 0,05mg/mL Ampola 10mL",
+  // Itens bloqueados, usados nos casos de dispensação parcial
+  77: "Albumina Humana 20% Frasco 50mL",                 // estoque zerado
+  78: "Imunoglobulina Humana 5g Frasco-Ampola IV",        // estoque zerado
+  82: "Diazepam 5mg/mL Ampola 2mL",                       // lote vencido
 };
 
 type Setor = "UTI_ADULTO" | "ENFERMARIA" | "CLINICA_MEDICA";
@@ -59,7 +63,8 @@ function chaveNome(nome: string): string {
   return nome.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-// Leitos do simulador: 3 a 10 (os leitos 1 e 2 são do seed)
+// Leitos do simulador: 3 a 10 (os leitos 1 e 2 são do seed).
+// As prescrições 27, 29 e 30 são casos de dispensação PARCIAL (itens com estoque + item bloqueado).
 const prescricoesBase: Prescricao[] = [
   {
     id_externo: 22,
@@ -89,13 +94,15 @@ const prescricoesBase: Prescricao[] = [
     ]
   },
   {
+    // PARCIAL: Ceftriaxona e Ondansetrona têm estoque; Imunoglobulina está com estoque zerado
     id_externo: 27,
     leito_id: 6,
     paciente: "Ana Beatriz Oliveira",
     setor: "UTI_ADULTO",
     medicamentos: [
       { id: 4, quantidade: 3 },
-      { id: 5, quantidade: 2 }
+      { id: 5, quantidade: 2 },
+      { id: 78, quantidade: 1 }
     ]
   },
   {
@@ -109,16 +116,19 @@ const prescricoesBase: Prescricao[] = [
     ]
   },
   {
+    // PARCIAL: Ringer e Enoxaparina têm estoque; Albumina está com estoque zerado
     id_externo: 29,
     leito_id: 8,
     paciente: "Fernanda Rocha Santos",
     setor: "CLINICA_MEDICA",
     medicamentos: [
       { id: 7, quantidade: 1 },
-      { id: 8, quantidade: 1 }
+      { id: 8, quantidade: 1 },
+      { id: 77, quantidade: 1 }
     ]
   },
   {
+    // PARCIAL: Heparina, Tramadol e Omeprazol têm estoque; Diazepam está com o lote vencido
     id_externo: 30,
     leito_id: 9,
     paciente: "Lucas Pereira Martins",
@@ -126,7 +136,8 @@ const prescricoesBase: Prescricao[] = [
     medicamentos: [
       { id: 9, quantidade: 1 },
       { id: 10, quantidade: 2 },
-      { id: 3, quantidade: 1 }
+      { id: 3, quantidade: 1 },
+      { id: 82, quantidade: 2 }
     ]
   },
   {
